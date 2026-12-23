@@ -87,6 +87,8 @@ Mason 负责安装微软的 `tsc` 和 `svelte-language-server`。已有配置可
 
 受限模式使用 Mason 的 `tsc` 并关闭外部代码执行，Svelte 服务也以受限模式启动。受信任的项目优先使用本地 TypeScript 7.1+，找不到时回退到 Mason。React 复用该服务。Vue 和 Astro 项目通过 `vtsls` 加载传统框架插件。
 
+Mason 的 `tailwindcss-language-server` 仅在受信任的工作区启动。工作区根目录需要有声明了 Tailwind 依赖的 `package.json` 或 `tailwind.config.*` 文件。使用 v4 时，在 CSS 入口文件中写入 `@import "tailwindcss";`。类名补全也支持 `cn()` 和 `clsx()`。CSS 保留 `cssls` 和 Biome，编辑器不再运行 Stylelint。
+
 要从 TypeScript 获取 Svelte 组件类型，请在项目中安装 `typescript@^7.1` 和 `@sveltejs/ts-content-mapper`，然后把下面的字段合并到 `tsconfig.json` 顶层。修改后重启语言服务。未配置 Mapper 时，组件内的脚本仍由 `svelteserver` 处理。
 
 ```json

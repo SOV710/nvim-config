@@ -5,7 +5,7 @@
 local trust = require 'core.trust'
 local M = { mason = vim.fn.stdpath 'data' .. '/mason' }
 
-local function manifest(path)
+function M.manifest(path)
   local file = io.open(path, 'r')
   if not file then
     return {}
@@ -18,7 +18,7 @@ end
 
 -- Only the legacy framework plugins require a tsserver host.
 local function needs_vtsls(root)
-  local pkg = manifest(root .. '/package.json')
+  local pkg = M.manifest(root .. '/package.json')
   local legacy = false
   for _, key in ipairs { 'dependencies', 'devDependencies', 'peerDependencies' } do
     local deps = pkg[key]
@@ -57,7 +57,7 @@ end
 -- would run the workspace's script. Content mappers require TS 7.1+.
 function M.compiler(root)
   if trust.check(root) then
-    local pkg = manifest(root .. '/node_modules/typescript/package.json')
+    local pkg = M.manifest(root .. '/node_modules/typescript/package.json')
     local version = type(pkg.version) == 'string' and vim.version.parse(pkg.version)
     local bin = root .. '/node_modules/.bin/tsc'
     if version and vim.version.ge(version, '7.1.0') and vim.fn.executable(bin) == 1 then
@@ -87,7 +87,7 @@ function M.reuse(client, config)
   return client.name == config.name and not client:is_stopped() and client.root_dir == config.root_dir
 end
 
-local managed = { tsc = true, svelte = true, vtsls = true, vue_ls = true, astro = true }
+local managed = { tsc = true, svelte = true, vtsls = true, vue_ls = true, astro = true, tailwindcss = true }
 
 function M.setup()
   vim.api.nvim_create_autocmd('User', {

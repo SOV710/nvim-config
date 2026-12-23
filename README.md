@@ -87,6 +87,8 @@ Changing trust through these commands restarts affected language servers. Trust 
 
 Restricted workspaces use Mason's `tsc` with external code disabled and Svelte's restricted mode. Trusted projects prefer local TypeScript 7.1+ and use Mason as a fallback. React uses the same server. Vue and Astro projects use `vtsls` for their legacy plugins.
 
+Mason's `tailwindcss-language-server` starts only in trusted workspaces whose root declares a Tailwind dependency in `package.json` or contains a `tailwind.config.*` file. For v4, include `@import "tailwindcss";` in your CSS entrypoint. Class completion also works inside `cn()` and `clsx()`. CSS keeps `cssls` and Biome. The editor no longer runs Stylelint.
+
 For Svelte component types in TypeScript, install `typescript@^7.1` and `@sveltejs/ts-content-mapper` in the project and add this top-level field to its `tsconfig.json`. Restart the servers after changing mapper settings. Without the mapper, `svelteserver` handles scripts inside components.
 
 ```json

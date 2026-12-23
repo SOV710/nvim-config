@@ -7,7 +7,6 @@ return {
   event = { 'BufReadPost', 'BufNewFile', 'BufWritePost' },
   config = function()
     local lint = require 'lint'
-    local trust = require 'core.trust'
 
     lint.linters_by_ft = require('core.language').linters
 
@@ -19,20 +18,7 @@ return {
           return
         end
 
-        local opts = { ignore_errors = true }
-        if vim.list_contains(names, 'stylelint') then
-          local root = trust.root(0)
-          if trust.check(root) then
-            -- Resolve node_modules/.bin relative to this project, not Neovim's cwd.
-            opts.cwd = root
-          else
-            -- Even a global Stylelint can load project JS configs and plugins.
-            opts.filter = function(linter)
-              return linter.name ~= 'stylelint'
-            end
-          end
-        end
-        lint.try_lint(names, opts)
+        lint.try_lint(names, { ignore_errors = true })
       end,
     })
   end,

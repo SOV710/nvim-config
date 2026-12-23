@@ -68,9 +68,8 @@ return {
   },
 
   formatter = 'biome',
-  linter = 'stylelint',
 
-  mason = { 'css-lsp', 'biome', 'stylelint' },
+  mason = { 'css-lsp', 'biome' },
 
   options = {
     tabstop = 2,
