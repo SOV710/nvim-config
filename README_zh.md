@@ -8,7 +8,7 @@
   [![License](https://img.shields.io/github/license/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=bb9af7)](LICENSE)
   [![Last Commit](https://img.shields.io/github/last-commit/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=7aa2f7)](https://github.com/SOV710/nvim-config/commits/main)
   [![Stars](https://img.shields.io/github/stars/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=7aa2f7&logo=github&logoColor=white)](https://github.com/SOV710/nvim-config/stargazers)
-  [![Neovim](https://img.shields.io/badge/Neovim-0.12%2B-57A143?style=flat-square&labelColor=1a1b26&logo=neovim&logoColor=white)](https://neovim.io)
+  [![Neovim](https://img.shields.io/badge/Neovim-0.13%2B-57A143?style=flat-square&labelColor=1a1b26&logo=neovim&logoColor=white)](https://neovim.io)
   [![Lua](https://img.shields.io/badge/Lua-5.1-2C2D72?style=flat-square&labelColor=1a1b26&logo=lua&logoColor=white)](https://www.lua.org)
   [![Gentoo](https://img.shields.io/badge/Gentoo-Linux-54487A?style=flat-square&labelColor=1a1b26&logo=gentoo&logoColor=white)](https://www.gentoo.org)
 
@@ -49,7 +49,7 @@
 ## Quick Start
 
 Dependencies:
-- **Neovim 0.12+**
+- **Neovim 0.13+**
 - Git、`tree-sitter` CLI、一个 Nerd Font
 - 一个 C 编译器（用来编 tree-sitter parser）
 - `ripgrep`（`grug-far` 等插件需要）。
@@ -69,6 +69,31 @@ nvim
 ```
 
 `:checkhealth langs` 会列出哪些非 mason 外部工具还需要安装，并给出每个工具的安装命令。`:TSInstall` 会拉取各语言模块声明的 tree-sitter parser 源码，需要时运行 `tree-sitter generate`，编译 parser，并把 parser 与 queries 安装到这份配置管理的 Neovim runtime 里。
+
+### TypeScript、Svelte 5 与工作区信任
+
+Mason 负责安装微软的 `tsc` 和 `svelte-language-server`。已有配置可运行 `:MasonInstall tsc svelte-language-server` 和 `:TSInstall svelte`。Svelte 还会用到 HTML、CSS、JavaScript 和 TypeScript 解析器。运行 `:checkhealth langs` 可验证高亮样例和语言注入。
+
+启动前端语言服务时，配置会查找最近的含 `package.json`、`tsconfig.json`、`jsconfig.json` 或 `.git` 的目录，通过 `vim.secure` 检查该路径。Allow 和 Deny 跨会话保留。嵌套项目有自己的根标记时会单独询问。Ignore 在本次会话内有效。Headless 会话默认受限。
+
+| 命令 | 对当前工作区的作用 |
+|---|---|
+| `:ProjectTrustStatus` | 显示本次会话的授权状态，不弹窗 |
+| `:ProjectTrust` | 允许执行项目工具和 Content Mapper |
+| `:ProjectDeny` | 持久拒绝，切换到受限模式 |
+| `:ProjectUntrust` | 移除授权记录，本次会话保持受限，下次重新询问 |
+
+通过上述命令更改信任状态会重启受影响的语言服务。信任按目录路径记录，内容变化后仍然有效。授权允许整个 TypeScript 会话执行代码，包括依赖中的代码。其他插件可能有各自的信任策略。
+
+受限模式使用 Mason 的 `tsc` 并关闭外部代码执行，Svelte 服务也以受限模式启动。受信任的项目优先使用本地 TypeScript 7.1+，找不到时回退到 Mason。React 复用该服务。Vue 和 Astro 项目通过 `vtsls` 加载传统框架插件。
+
+要从 TypeScript 获取 Svelte 组件类型，请在项目中安装 `typescript@^7.1` 和 `@sveltejs/ts-content-mapper`，然后把下面的字段合并到 `tsconfig.json` 顶层。修改后重启语言服务。未配置 Mapper 时，组件内的脚本仍由 `svelteserver` 处理。
+
+```json
+{
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
+}
+```
 
 ## Contents
 
@@ -253,7 +278,7 @@ opts = {
 
 **开关单种语言。** 每个 lang 文件都接受 `enabled = false` 字段。设置后，该文件在扫描阶段被跳过，所有下游消费者（Tree-sitter、LSP、conform、lint、DAP、snippets、mason）同步看不到它。当某次插件更新后某种语言出了问题，用这个方式可以快速隔离。
 
-**外部依赖。** 很多语言工具链不能由 mason 管理——`tsgo` 要从源码编译，`ty` 走 PyPI，HLS 走 GHCup，`fish-lsp` 走 npm，`sleek` 走 cargo，`latexindent`、`chktex` 随 TeX Live 一起安装。每个有非 mason 依赖的 lang 文件都在两处记录这些依赖：
+**外部依赖。** 很多语言工具链不能由 mason 管理——`ty` 走 PyPI，HLS 走 GHCup，`fish-lsp` 走 npm，`sleek` 走 cargo，`latexindent`、`chktex` 随 TeX Live 一起安装。每个有非 mason 依赖的 lang 文件都在两处记录这些依赖：
 
 1. **文件顶部的块注释**，写明安装命令和验证方式。
 2. **结构化的 `external_deps` 字段**，由 `:checkhealth langs` 消费——报告哪些依赖在、哪些缺，并给出安装命令。

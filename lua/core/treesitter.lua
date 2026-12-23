@@ -214,21 +214,25 @@ end
 
 local function run_async(args, opts, cb)
   opts = opts or {}
-  vim.system(args, {
-    cwd = opts.cwd,
-    text = true,
-  }, vim.schedule_wrap(function(result)
-    if result.code ~= 0 then
-      local cmd = table.concat(args, ' ')
-      local stderr = result.stderr or ''
-      local stdout = result.stdout or ''
-      local details = stderr ~= '' and stderr or stdout
-      cb(("command failed: %s\n%s"):format(cmd, vim.trim(details)))
-      return
-    end
+  vim.system(
+    args,
+    {
+      cwd = opts.cwd,
+      text = true,
+    },
+    vim.schedule_wrap(function(result)
+      if result.code ~= 0 then
+        local cmd = table.concat(args, ' ')
+        local stderr = result.stderr or ''
+        local stdout = result.stdout or ''
+        local details = stderr ~= '' and stderr or stdout
+        cb(('command failed: %s\n%s'):format(cmd, vim.trim(details)))
+        return
+      end
 
-    cb(nil, vim.trim(result.stdout or ''))
-  end))
+      cb(nil, vim.trim(result.stdout or ''))
+    end)
+  )
 end
 
 local function remove_path_async(path, cb)
@@ -497,7 +501,7 @@ local function ensure_checkout_async(source, context, cb)
 
         local function finalize_checkout()
           if not is_dir(source_root(source)) then
-            finish(("missing treesitter source root: %s"):format(source_root(source)))
+            finish(('missing treesitter source root: %s'):format(source_root(source)))
             return
           end
           finish(nil, resolved_revision)
@@ -509,17 +513,13 @@ local function ensure_checkout_async(source, context, cb)
             return
           end
 
-          run_async(
-            { 'git', '-c', 'advice.detachedHead=false', 'checkout', '--force', resolved_revision },
-            { cwd = checkout },
-            function(checkout_err)
-              if checkout_err then
-                finish(checkout_err)
-                return
-              end
-              finalize_checkout()
+          run_async({ 'git', '-c', 'advice.detachedHead=false', 'checkout', '--force', resolved_revision }, { cwd = checkout }, function(checkout_err)
+            if checkout_err then
+              finish(checkout_err)
+              return
             end
-          )
+            finalize_checkout()
+          end)
         end)
       end)
     end
@@ -580,10 +580,13 @@ local function compiler_args(spec, output)
     args[#args + 1] = '-fPIC'
   end
 
-  local needs_stdcpp = vim.tbl_contains(vim.tbl_map(function(file)
-    local ext = fn.fnamemodify(file, ':e')
-    return ext == 'cc' or ext == 'cpp' or ext == 'cxx'
-  end, spec.parser.build.files), true)
+  local needs_stdcpp = vim.tbl_contains(
+    vim.tbl_map(function(file)
+      local ext = fn.fnamemodify(file, ':e')
+      return ext == 'cc' or ext == 'cpp' or ext == 'cxx'
+    end, spec.parser.build.files),
+    true
+  )
   if needs_stdcpp then
     args[#args + 1] = '-lstdc++'
   end
@@ -825,7 +828,7 @@ local function selected_langs(args)
   local langs = {}
   for _, lang_name in ipairs(args) do
     if not language.treesitter[lang_name] then
-      error(("unknown treesitter language: %s"):format(lang_name))
+      error(('unknown treesitter language: %s'):format(lang_name))
     end
     langs[#langs + 1] = lang_name
   end
@@ -1076,45 +1079,72 @@ local function define_commands()
     return sorted_keys(language.treesitter)
   end
 
-  api.nvim_create_user_command('TSInstall', with_error_boundary(function(opts)
-    trigger_install(opts.fargs, false)
-  end), {
-    nargs = '*',
-    complete = completion,
-  })
+  api.nvim_create_user_command(
+    'TSInstall',
+    with_error_boundary(function(opts)
+      trigger_install(opts.fargs, false)
+    end),
+    {
+      nargs = '*',
+      complete = completion,
+    }
+  )
 
-  api.nvim_create_user_command('TSUpdate', with_error_boundary(function(opts)
-    trigger_install(opts.fargs, true)
-  end), {
-    nargs = '*',
-    complete = completion,
-  })
+  api.nvim_create_user_command(
+    'TSUpdate',
+    with_error_boundary(function(opts)
+      trigger_install(opts.fargs, true)
+    end),
+    {
+      nargs = '*',
+      complete = completion,
+    }
+  )
 
-  api.nvim_create_user_command('TSClean', with_error_boundary(function()
-    if not begin_operation 'TSClean' then
-      return
-    end
-    clean_async(function(err)
-      finish_operation()
-      if err then
-        vim.notify(err, vim.log.levels.ERROR, { title = 'Treesitter' })
+  api.nvim_create_user_command(
+    'TSClean',
+    with_error_boundary(function()
+      if not begin_operation 'TSClean' then
+        return
       end
-    end)
-  end), {
-    nargs = 0,
-  })
+      clean_async(function(err)
+        finish_operation()
+        if err then
+          vim.notify(err, vim.log.levels.ERROR, { title = 'Treesitter' })
+        end
+      end)
+    end),
+    {
+      nargs = 0,
+    }
+  )
 
-  api.nvim_create_user_command('TSStatus', with_error_boundary(function(opts)
-    vim.notify(table.concat(status_lines(opts.fargs), '\n'), vim.log.levels.INFO, { title = 'Treesitter' })
-  end), {
-    nargs = '*',
-    complete = completion,
-  })
+  api.nvim_create_user_command(
+    'TSStatus',
+    with_error_boundary(function(opts)
+      vim.notify(table.concat(status_lines(opts.fargs), '\n'), vim.log.levels.INFO, { title = 'Treesitter' })
+    end),
+    {
+      nargs = '*',
+      complete = completion,
+    }
+  )
 
   M._commands_defined = true
 end
 
 function M.setup_runtime()
+  -- Some upstream grammars (including JavaScript) condition builtin matches
+  -- on the CLI's local-variable analysis. Nvim has no such predicate. Keep
+  -- the ordinary identifier capture when locality cannot be established.
+  local query = vim.treesitter.query
+  if not vim.tbl_contains(query.list_predicates(), 'is-not?') then
+    query.add_predicate('is-not?', function(_, _, _, predicate)
+      assert(predicate[2] == 'local', 'unsupported Tree-sitter property: ' .. tostring(predicate[2]))
+      return false
+    end)
+  end
+
   mkdirp(checkouts_dir)
   mkdirp(parser_dir)
   mkdirp(query_runtime_dir)
@@ -1177,13 +1207,14 @@ function M.status()
       if query_installed then
         installed_queries = installed_queries + 1
       end
-      query_entries[index] = (query_installed and read_json(query_state_path(lang_name, index)) or nil) or {
-        mode = source_mode(query_sources[index].type == 'parser_source' and spec.parser.source or query_sources[index]),
-        desired = source_label(query_sources[index].type == 'parser_source' and spec.parser.source or query_sources[index]),
-        resolved_revision = nil,
-        kind = query_sources[index].type,
-        lang = query_sources[index].lang or lang_name,
-      }
+      query_entries[index] = (query_installed and read_json(query_state_path(lang_name, index)) or nil)
+        or {
+          mode = source_mode(query_sources[index].type == 'parser_source' and spec.parser.source or query_sources[index]),
+          desired = source_label(query_sources[index].type == 'parser_source' and spec.parser.source or query_sources[index]),
+          resolved_revision = nil,
+          kind = query_sources[index].type,
+          lang = query_sources[index].lang or lang_name,
+        }
     end
 
     status[lang_name] = {

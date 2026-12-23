@@ -131,6 +131,7 @@ vim.env.PATH = vim.fn.stdpath 'data' .. '/mason/bin:' .. vim.env.PATH
 
 -- Enable LSP & per-language options (after lazy.nvim has set up rtp)
 treesitter.setup_runtime()
+require('core.trust').setup()
 language.enable()
 treesitter.enable()
 

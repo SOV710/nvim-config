@@ -2,29 +2,20 @@
 --
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
---- TypeScript/JavaScript — LSP via tsgo (built from source) + biome via mason.
----
---- External dependencies (NOT managed by mason):
----
----   Required:
----     tsgo                TypeScript native LSP (Go port, replaces tsserver)
----       install:          git clone --recurse-submodules https://github.com/microsoft/typescript-go
----                         cd typescript-go && go build ./cmd/tsgo
----                         # place resulting `tsgo` binary in $PATH
----       verify:           tsgo --version
----
---- Notes:
----   - tsgo is the native-Go TypeScript compiler/LSP under active development.
----     It is not yet published to mason/npm; source build is the only path.
----   - Requires Go toolchain (`emerge dev-lang/go`) to build.
----   - biome (linting + formatting) IS in mason and managed automatically.
----   - js-debug-adapter (DAP) IS in mason and managed automatically.
+local ts = require 'langs.shared.typescript'
+local trust = require 'core.trust'
+
+ts.setup()
 
 return {
   filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
   treesitter = {
     languages = {
       javascript = {
+        highlight_check = {
+          source = 'const node = <div title="test" />; console.log(node);',
+          captures = { const = 'javascript@keyword', div = 'javascript@tag', title = 'javascript@tag.attribute' },
+        },
         filetypes = { 'javascript', 'javascriptreact', 'ecma', 'jsx' },
         parser = {
           source = {
@@ -42,6 +33,10 @@ return {
         },
       },
       typescript = {
+        highlight_check = {
+          source = 'import { mount } from "svelte"; type Name = string; mount(App, { target: document.body });',
+          captures = { import = 'typescript@keyword', from = 'typescript@keyword', ['"svelte"'] = 'typescript@string', string = 'typescript@type.builtin' },
+        },
         filetypes = { 'typescript', 'ts' },
         parser = {
           source = {
@@ -65,6 +60,10 @@ return {
         },
       },
       tsx = {
+        highlight_check = {
+          source = 'import React from "react"; type Name = string; const node = <div />;',
+          captures = { import = 'tsx@keyword', string = 'tsx@type.builtin', div = 'tsx@tag' },
+        },
         filetypes = { 'typescriptreact', 'typescript.tsx' },
         parser = {
           source = {
@@ -106,23 +105,20 @@ return {
     },
   },
 
-  external_deps = {
-    {
-      cmd = 'tsgo',
-      required = true,
-      install = 'git clone --recurse-submodules https://github.com/microsoft/typescript-go && cd typescript-go && go build ./cmd/tsgo',
-      note = 'place built binary in $PATH; requires Go toolchain',
-    },
-  },
-
   lsp = {
-    -- tsgo: type checking, completions, go-to-definition, refactoring
-    -- (see top-of-file external deps block for installation)
-    tsgo = {
-      cmd = { 'tsgo', 'lsp' },
-      root_markers = { 'tsconfig.json', 'package.json', 'jsconfig.json', '.git' },
+    tsc = {
+      cmd = ts.tsc_cmd,
+      -- Svelte attaches only after the framework server confirms mapper mode.
+      filetypes = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact', 'svelte' },
+      root_dir = ts.root_for 'tsc',
+      reuse_client = ts.reuse,
+      capabilities = { textDocument = { completion = { dynamicRegistration = true } }, workspace = { didChangeConfiguration = { dynamicRegistration = true } } },
+      init_options = { runExternalCode = false },
+      before_init = function(params, config)
+        params.initializationOptions.runExternalCode = trust.check(config.root_dir)
+      end,
       settings = {
-        typescript = {
+        ['js/ts'] = {
           inlayHints = {
             parameterNames = { enabled = 'all' },
             parameterTypes = { enabled = true },
@@ -198,7 +194,7 @@ return {
     },
   },
 
-  mason = { 'biome', 'js-debug-adapter' },
+  mason = { 'tsc', 'biome', 'js-debug-adapter' },
 
   options = {
     tabstop = 2,

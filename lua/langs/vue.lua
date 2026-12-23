@@ -2,7 +2,7 @@
 --
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
-local vue_language_server_path = vim.fn.stdpath 'data' .. '/mason/packages/vue-language-server/node_modules/@vue/language-server'
+local ts = require 'langs.shared.typescript'
 
 return {
   filetypes = { 'vue' },
@@ -30,13 +30,50 @@ return {
 
   lsp = {
     vue_ls = {
-      cmd = { 'vue-language-server', '--stdio' },
-      root_markers = { 'package.json' },
+      cmd = { ts.mason .. '/bin/vue-language-server', '--stdio' },
+      root_dir = ts.root_for 'vue_ls',
+      reuse_client = ts.reuse,
+      on_init = function(client)
+        -- Vue 3 hybrid mode delegates TypeScript requests to the same workspace.
+        client.handlers['tsserver/request'] = function(_, request)
+          local id, command, payload = unpack(request[1])
+          local function forward(retries)
+            if client:is_stopped() then
+              return
+            end
+            for _, host in ipairs(vim.lsp.get_clients { name = 'vtsls' }) do
+              if host.root_dir == client.root_dir then
+                host:exec_cmd(
+                  { command = 'typescript.tsserverRequest', arguments = { command, payload }, title = 'Vue TypeScript request' },
+                  {},
+                  function(_, response)
+                    local body = vim.NIL
+                    if type(response) == 'table' and response.body ~= nil then
+                      body = response.body
+                    end
+                    client:notify('tsserver/response', { { id, body } })
+                  end
+                )
+                return
+              end
+            end
+            if retries > 0 then
+              vim.defer_fn(function()
+                forward(retries - 1)
+              end, 100)
+            else
+              client:notify('tsserver/response', { { id, vim.NIL } })
+            end
+          end
+          forward(30)
+        end
+      end,
     },
 
     vtsls = {
-      cmd = { 'vtsls', '--stdio' },
-      root_markers = { 'tsconfig.json', 'package.json', 'jsconfig.json', '.git' },
+      cmd = { ts.mason .. '/bin/vtsls', '--stdio' },
+      root_dir = ts.root_for 'vtsls',
+      reuse_client = ts.reuse,
       filetypes = {
         'typescript',
         'javascript',
@@ -50,7 +87,7 @@ return {
             globalPlugins = {
               {
                 name = '@vue/typescript-plugin',
-                location = vue_language_server_path,
+                location = ts.mason .. '/packages/vue-language-server/node_modules/@vue/language-server',
                 languages = { 'vue' },
                 configNamespace = 'typescript',
               },

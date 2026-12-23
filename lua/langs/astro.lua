@@ -2,6 +2,8 @@
 --
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
+local ts = require 'langs.shared.typescript'
+
 return {
   filetypes = { 'astro' },
   treesitter = {
@@ -27,19 +29,21 @@ return {
 
   lsp = {
     astro = {
-      cmd = { 'astro-ls', '--stdio' },
-      root_markers = { 'package.json', 'tsconfig.json', 'jsconfig.json', '.git' },
+      cmd = { ts.mason .. '/bin/astro-ls', '--stdio' },
+      root_dir = ts.root_for 'astro',
+      reuse_client = ts.reuse,
+      init_options = { typescript = { tsdk = ts.mason .. '/packages/astro-language-server/node_modules/typescript/lib' } },
     },
 
     vtsls = {
-      cmd = { 'vtsls', '--stdio' },
-      root_markers = { 'tsconfig.json', 'package.json', 'jsconfig.json', '.git' },
+      cmd = { ts.mason .. '/bin/vtsls', '--stdio' },
+      root_dir = ts.root_for 'vtsls',
+      reuse_client = ts.reuse,
       filetypes = {
         'typescript',
         'javascript',
         'javascriptreact',
         'typescriptreact',
-        'astro',
       },
       settings = {
         vtsls = {
@@ -47,7 +51,7 @@ return {
             globalPlugins = {
               {
                 name = '@astrojs/ts-plugin',
-                location = '',
+                location = ts.mason .. '/packages/astro-language-server/node_modules/@astrojs/language-server',
                 languages = { 'astro' },
               },
             },

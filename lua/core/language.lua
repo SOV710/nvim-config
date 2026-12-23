@@ -51,7 +51,7 @@ local M = {
 ---@field treesitter?         LangTreesitterConfig|false
 ---@field filetype?           table
 ---@field lsp?                string|table<string, table>
----@field formatter?          string|string[]
+---@field formatter?          string|string[]|{name:string, lsp_format:string}
 ---@field linter?             string|string[]
 ---@field dap?                LangDapConfig
 ---@field mason?              string[]
@@ -75,6 +75,7 @@ local M = {
 ---@field filetypes? string[]
 ---@field parser TreesitterParserDefinition
 ---@field queries? TreesitterQueryDefinition
+---@field highlight_check? {source:string, captures:table<string,string>}
 
 ---@class TreesitterParserDefinition
 ---@field source TreesitterGitSource

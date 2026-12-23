@@ -94,6 +94,25 @@ local function check_mason_orphans(language)
   end
 end
 
+-- Exercise the actual queries, including inheritance and injections.
+local function check_highlights(lang, sample)
+  local missing = vim.deepcopy(sample.captures)
+  local parser = vim.treesitter.get_string_parser(sample.source, lang)
+  parser:parse(true)
+  parser:for_each_tree(function(tree, child)
+    local query = assert(vim.treesitter.query.get(child:lang(), 'highlights'), 'missing highlights for ' .. child:lang())
+    for id, node in query:iter_captures(tree:root(), sample.source) do
+      local token = vim.treesitter.get_node_text(node, sample.source)
+      if missing[token] == child:lang() .. '@' .. query.captures[id] then
+        missing[token] = nil
+      end
+    end
+  end)
+  if next(missing) then
+    error('missing highlight captures: ' .. vim.inspect(missing), 0)
+  end
+end
+
 local function check_treesitter()
   local treesitter = require 'core.treesitter'
   local requirements = treesitter.requirements()
@@ -137,14 +156,19 @@ local function check_treesitter()
     local entry = status[lang_name]
     vim.health.start('langs.treesitter.' .. lang_name)
 
-    vim.health.info(('mode=%s target=%s resolved=%s'):format(
-      entry.parser.mode,
-      entry.parser.desired or '-',
-      entry.parser.resolved_revision or '-'
-    ))
+    vim.health.info(('mode=%s target=%s resolved=%s'):format(entry.parser.mode, entry.parser.desired or '-', entry.parser.resolved_revision or '-'))
 
     if entry.parser.installed then
       vim.health.ok('parser installed: ' .. entry.parser.path)
+      local sample = require('core.language').treesitter[lang_name].highlight_check
+      if sample then
+        local ok, err = pcall(check_highlights, lang_name, sample)
+        if ok then
+          vim.health.ok 'highlight sample passed'
+        else
+          vim.health.error(tostring(err))
+        end
+      end
     else
       vim.health.warn('parser missing', {
         'install with `:TSInstall ' .. lang_name .. '`',

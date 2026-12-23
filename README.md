@@ -8,7 +8,7 @@
   [![License](https://img.shields.io/github/license/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=bb9af7)](LICENSE)
   [![Last Commit](https://img.shields.io/github/last-commit/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=7aa2f7)](https://github.com/SOV710/nvim-config/commits/main)
   [![Stars](https://img.shields.io/github/stars/SOV710/nvim-config?style=flat-square&labelColor=1a1b26&color=7aa2f7&logo=github&logoColor=white)](https://github.com/SOV710/nvim-config/stargazers)
-  [![Neovim](https://img.shields.io/badge/Neovim-0.12%2B-57A143?style=flat-square&labelColor=1a1b26&logo=neovim&logoColor=white)](https://neovim.io)
+  [![Neovim](https://img.shields.io/badge/Neovim-0.13%2B-57A143?style=flat-square&labelColor=1a1b26&logo=neovim&logoColor=white)](https://neovim.io)
   [![Lua](https://img.shields.io/badge/Lua-5.1-2C2D72?style=flat-square&labelColor=1a1b26&logo=lua&logoColor=white)](https://www.lua.org)
   [![Gentoo](https://img.shields.io/badge/Gentoo-Linux-54487A?style=flat-square&labelColor=1a1b26&logo=gentoo&logoColor=white)](https://www.gentoo.org)
 
@@ -49,7 +49,7 @@ If you're brand new to Neovim, start with [kickstart.nvim](https://github.com/nv
 ## Quick start
 
 Requirements:
-- **Neovim 0.12+**
+- **Neovim 0.13+**
 - Git, the `tree-sitter` CLI, a Nerd Font
 - a C compiler (for tree-sitter parsers)
 - `ripgrep` (required by `grug-far` and other pickers).
@@ -69,6 +69,31 @@ Then run:
 ```
 
 `:checkhealth langs` reports which non-mason external tools still need installing, with the install command for each. `:TSInstall` clones the tree-sitter parser sources declared by the language modules, generates parsers when needed, compiles them, and installs parsers plus queries into this config's managed Neovim runtime.
+
+### TypeScript, Svelte 5 and workspace trust
+
+Mason installs Microsoft's `tsc` and `svelte-language-server`. For an existing setup, run `:MasonInstall tsc svelte-language-server` and `:TSInstall svelte`. Svelte uses the HTML, CSS, JavaScript and TypeScript parsers. Run `:checkhealth langs` to test representative highlights and injections.
+
+When a web language server starts, `vim.secure` checks the nearest directory containing `package.json`, `tsconfig.json`, `jsconfig.json` or `.git`. Neovim remembers Allow and Deny for that exact path across sessions. Nested projects with their own markers are checked separately. Ignore lasts for this session. Headless sessions start restricted.
+
+| Command | Effect on the current workspace |
+|---|---|
+| `:ProjectTrustStatus` | Show the current session's decision without prompting |
+| `:ProjectTrust` | Allow project tools and content mappers to run |
+| `:ProjectDeny` | Persist a denial and switch to restricted mode |
+| `:ProjectUntrust` | Forget the decision and stay restricted until next session |
+
+Changing trust through these commands restarts affected language servers. Trust applies to the workspace path even when its contents change. It permits code execution by the entire TypeScript session, including dependencies. Other plugins may have their own trust policies.
+
+Restricted workspaces use Mason's `tsc` with external code disabled and Svelte's restricted mode. Trusted projects prefer local TypeScript 7.1+ and use Mason as a fallback. React uses the same server. Vue and Astro projects use `vtsls` for their legacy plugins.
+
+For Svelte component types in TypeScript, install `typescript@^7.1` and `@sveltejs/ts-content-mapper` in the project and add this top-level field to its `tsconfig.json`. Restart the servers after changing mapper settings. Without the mapper, `svelteserver` handles scripts inside components.
+
+```json
+{
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]
+}
+```
 
 ## Contents
 
@@ -253,7 +278,7 @@ opts = {
 
 **Toggling languages.** Each lang file accepts an `enabled = false` field. When set, the file is dropped during the scan and all downstream consumers (Tree-sitter, LSP, conform, lint, DAP, snippets, mason) lose it consistently. Useful for isolating which language broke after a plugin update.
 
-**External dependencies.** Many language toolchains can't be managed by mason — `tsgo` builds from source, `ty` ships via PyPI, HLS via GHCup, `fish-lsp` via npm, `sleek` via cargo, and things like `latexindent` and `chktex` come bundled with TeX Live. Each lang file with non-mason deps documents them in two places:
+**External dependencies.** Many language toolchains can't be managed by mason — `ty` ships via PyPI, HLS via GHCup, `fish-lsp` via npm, `sleek` via cargo, and things like `latexindent` and `chktex` come bundled with TeX Live. Each lang file with non-mason deps documents them in two places:
 
 1. **A top-of-file block comment** with the install command and a one-liner to verify it.
 2. **A structured `external_deps` field** consumed by `:checkhealth langs`, which reports what's present and what's missing.
