@@ -10,7 +10,7 @@
 ---   local language = require("core.language")
 ---   language.plugins              → LazySpec[] for lazy.nvim
 ---   language.treesitter           → table<lang, TreesitterLanguageConfig>
----   language.formatters           → table<filetype, string[]> for conform.nvim
+---   language.formatters           → per-filetype Conform formatters or buffer callbacks
 ---   language.linters              → table<filetype, string[]> for nvim-lint
 ---   language.mason                → string[] for mason ensure_installed
 ---   language.dap_adapters         → table<name, AdapterConfig> for nvim-dap
@@ -23,12 +23,14 @@
 
 ---@alias LazySpec table
 ---@alias DapAdapterConfig table
+---@alias LangFormatters string[]|{name:string, lsp_format?:string}
+---@alias LangFormatterConfig LangFormatters|fun(buf:integer):LangFormatters
 
 local M = {
   --- Aggregated results (available immediately after require)
   plugins = {}, ---@type LazySpec[]
   treesitter = {}, ---@type table<string, TreesitterLanguageConfig>
-  formatters = {}, ---@type table<string, string[]>
+  formatters = {}, ---@type table<string, LangFormatterConfig>
   linters = {}, ---@type table<string, string[]>
   mason = {}, ---@type string[]
   dap_adapters = {}, ---@type table<string, DapAdapterConfig>
@@ -51,7 +53,7 @@ local M = {
 ---@field treesitter?         LangTreesitterConfig|false
 ---@field filetype?           table
 ---@field lsp?                string|table<string, table>
----@field formatter?          string|string[]|{name:string, lsp_format:string}
+---@field formatter?          string|LangFormatterConfig
 ---@field linter?             string|string[]
 ---@field dap?                LangDapConfig
 ---@field mason?              string[]
@@ -320,7 +322,7 @@ function M._aggregate()
 
     -- Formatters: map each filetype to its formatter list
     if lang.formatter then
-      local fmts = to_list(lang.formatter)
+      local fmts = type(lang.formatter) == 'string' and { lang.formatter } or lang.formatter
       for _, ft in ipairs(fts) do
         M.formatters[ft] = fmts
       end

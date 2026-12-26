@@ -87,7 +87,7 @@ function M.reuse(client, config)
   return client.name == config.name and not client:is_stopped() and client.root_dir == config.root_dir
 end
 
-local managed = { tsc = true, svelte = true, vtsls = true, vue_ls = true, astro = true, tailwindcss = true }
+local managed = { tsc = true, svelte = true, vtsls = true, vue_ls = true, astro = true, tailwindcss = true, biome = true }
 
 function M.setup()
   vim.api.nvim_create_autocmd('User', {

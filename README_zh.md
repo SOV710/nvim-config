@@ -87,6 +87,10 @@ Mason 负责安装微软的 `tsc` 和 `svelte-language-server`。已有配置可
 
 受限模式使用 Mason 的 `tsc` 并关闭外部代码执行，Svelte 服务也以受限模式启动。受信任的项目优先使用本地 TypeScript 7.1+，找不到时回退到 Mason。React 复用该服务。Vue 和 Astro 项目通过 `vtsls` 加载传统框架插件。
 
+编辑 `.svelte` 文件时，如果向上找到 `biome.json`、`biome.jsonc` 或对应的点文件，Biome 会提供 lint 诊断和代码操作（`<leader>lc`）。保存和 `<leader>cf` 使用 `biome format`，不会自动应用 lint 修复。完整组件格式化需要在项目中启用 `html.experimentalFullSupportEnabled` 和 `html.formatter.enabled`。找不到 Biome 配置时，组件继续由 Svelte LSP 格式化。
+
+所有接入 Biome 的文件类型都遵循同一套版本选择规则。受信任的工作区优先使用根目录的 `node_modules/.bin/biome`。受限模式或本地未安装时使用 Mason 版本。可通过 `:ConformInfo` 查看格式化器路径。
+
 Mason 的 `tailwindcss-language-server` 仅在受信任的工作区启动。工作区根目录需要有声明了 Tailwind 依赖的 `package.json` 或 `tailwind.config.*` 文件。使用 v4 时，在 CSS 入口文件中写入 `@import "tailwindcss";`。类名补全也支持 `cn()` 和 `clsx()`。CSS 保留 `cssls` 和 Biome，编辑器不再运行 Stylelint。
 
 要从 TypeScript 获取 Svelte 组件类型，请在项目中安装 `typescript@^7.1` 和 `@sveltejs/ts-content-mapper`，然后把下面的字段合并到 `tsconfig.json` 顶层。修改后重启语言服务。未配置 Mapper 时，组件内的脚本仍由 `svelteserver` 处理。

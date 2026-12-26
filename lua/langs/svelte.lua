@@ -3,6 +3,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 
 local ts = require 'langs.shared.typescript'
+local biome = require 'langs.shared.biome'
 local trust = require 'core.trust'
 
 return {
@@ -34,6 +35,7 @@ return {
   },
 
   lsp = {
+    biome = biome.lsp(),
     svelte = {
       cmd = { ts.mason .. '/bin/svelteserver', '--stdio' },
       root_dir = ts.root_for 'svelte',
@@ -53,7 +55,12 @@ return {
     },
   },
 
-  formatter = { name = 'svelte', lsp_format = 'prefer' },
-  mason = { 'svelte-language-server' },
+  formatter = function(buf)
+    if biome.config_dir(buf) then
+      return { 'biome', name = 'biome' }
+    end
+    return { name = 'svelte', lsp_format = 'prefer' }
+  end,
+  mason = { 'svelte-language-server', 'biome' },
   options = { tabstop = 2, shiftwidth = 2, expandtab = true },
 }

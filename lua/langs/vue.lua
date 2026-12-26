@@ -97,17 +97,7 @@ return {
       },
     },
 
-    biome = {
-      cmd = { 'biome', 'lsp-proxy' },
-      root_markers = { 'biome.json', 'biome.jsonc' },
-      settings = {
-        biome = {
-          html = {
-            experimentalFullSupportEnabled = true,
-          },
-        },
-      },
-    },
+    biome = require('langs.shared.biome').lsp(),
   },
 
   formatter = 'biome',

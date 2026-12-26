@@ -142,10 +142,7 @@ return {
     },
 
     -- biome: linting diagnostics + formatting
-    biome = {
-      cmd = { 'biome', 'lsp-proxy' },
-      root_markers = { 'biome.json', 'biome.jsonc' },
-    },
+    biome = require('langs.shared.biome').lsp(),
   },
 
   formatter = 'biome',

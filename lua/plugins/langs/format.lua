@@ -7,18 +7,11 @@ return {
   event = { 'BufWritePre' },
   cmd = { 'ConformInfo' },
   opts = function()
-    local trust = require 'core.trust'
-    local web = { javascript = true, javascriptreact = true, typescript = true, typescriptreact = true, vue = true, astro = true }
     return {
       notify_on_error = true,
       formatters_by_ft = require('core.language').formatters,
       formatters = {
-        biome = function(buf)
-          -- Conform normally searches node_modules before PATH, including on save.
-          if web[vim.bo[buf].filetype] and not trust.status(trust.root(buf)) then
-            return { command = vim.fn.stdpath 'data' .. '/mason/bin/biome' }
-          end
-        end,
+        biome = require('langs.shared.biome').formatter,
       },
       format_on_save = {
         timeout_ms = 3000,
